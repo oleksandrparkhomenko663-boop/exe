@@ -1,0 +1,20 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet workload install android
+      - name: Build C++
+        run: |
+          mkdir -p app/libs/arm64-v8a
+          $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++ -shared -fPIC -O2 -static-libstdc++ -Wl,-z,max-page-size=16384 native/cpu.cpp -o app/libs/arm64-v8a/libpcemu.so
+      - run: dotnet publish app/PcEmu.csproj -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PcEmu-apk
+          path: out/*-Signed.apk
